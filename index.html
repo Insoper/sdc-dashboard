@@ -31,6 +31,10 @@ select,input[type=file]{width:100%;border:1px solid #d5dce6;border-radius:8px;pa
 /* Kategori: teks statis (tidak bisa dipilih) */
 .static{width:100%;border:1px solid #e2e7ee;border-radius:8px;padding:10px;background:#f2f5f9;color:var(--navy);min-height:40px;font-weight:700}
 .upload{max-width:280px}#refreshBtn{padding:9px 14px;border:1px solid var(--line,#ccc);border-radius:8px;background:#fff;cursor:pointer;font-weight:600}#refreshBtn:hover{background:#f2f4f7}.hint{font-size:11px;color:var(--muted);max-width:260px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+#exportBtn,#exportAllBtn{padding:9px 14px;border:1px solid var(--navy);border-radius:8px;cursor:pointer;font-weight:600;min-height:40px}
+#exportBtn{background:var(--navy);color:#fff}#exportBtn:hover{background:var(--navy2)}
+#exportAllBtn{background:#fff;color:var(--navy)}#exportAllBtn:hover{background:#f2f4f7}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:16px}
 .kpi{padding:16px}.kpi .label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}.kpi .value{font-size:27px;font-weight:750;margin-top:4px;color:var(--navy)}.kpi .sub{font-size:11px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:15px;margin-bottom:15px}
@@ -82,9 +86,10 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
   <select id="category" hidden aria-labelledby="categoryLabel"></select>
  </div>
  <div class="field"><label>Data Google Sheets</label><button id="refreshBtn" type="button">↻ Refresh sekarang</button></div>
+ <div class="field"><label>Unduh Excel</label><div class="btnrow"><button id="exportBtn" type="button" title="Unduh data perusahaan yang sedang dipilih">⬇ Customer ini</button><button id="exportAllBtn" type="button" title="Unduh semua perusahaan dalam satu file (satu sheet per perusahaan)">⬇ Semua customer</button></div></div>
  <div class="field upload"><label for="file">Cadangan: Upload Excel</label><input id="file" type="file" accept=".xlsx,.xls"></div>
  <div class="hint" id="syncStatus">—</div>
- <div class="hint">Dashboard menghitung ulang ranking dari data input. Untuk upload Excel, browser memerlukan koneksi internet untuk memuat pembaca file Excel.</div>
+ <div class="hint">Dashboard menghitung ulang ranking dari data input. Untuk upload/download Excel, browser memerlukan koneksi internet untuk memuat pembaca file Excel.</div>
 </section>
 <section class="kpis">
  <div class="kpi"><div class="label">Peserta</div><div class="value" id="kParticipants">—</div><div class="sub">Dalam filter aktif</div></div>
@@ -334,6 +339,61 @@ async function loadFromSheet(){
   setStatus('Tersinkron '+new Date().toLocaleTimeString('id-ID')+' · '+parsed.length+' baris');
  }catch(err){setStatus('Gagal sinkron: '+err.message+' (menampilkan data terakhir)',true)}
 }
+
+/* ====== DOWNLOAD EXCEL ======
+   "Customer ini"   : perusahaan + kategori yang sedang dipilih.
+                      Sheet "Ranking"     = sesuai filter Periode aktif (Semua Periode = akumulasi).
+                      Sheet "Per Periode" = seluruh bulan customer tsb, urut bulan lalu rank.
+   "Semua customer" : satu file, satu sheet per perusahaan (+kategori), isi sesuai filter Periode aktif. */
+const EXPORT_HEAD=['Rank','Periode','Nama Peserta','ID Peserta','Perusahaan','Kategori','Theory','Overall Grade','SDS','Fuel (km/liter)','Δ Fuel (km/liter)','Harsh Brake /100 km','Harsh Accel /100 km','Weighted Score','Tie-break Score'];
+const EXPORT_WIDTHS=[{wch:6},{wch:14},{wch:32},{wch:12},{wch:22},{wch:10},{wch:9},{wch:13},{wch:8},{wch:14},{wch:16},{wch:18},{wch:18},{wch:15},{wch:15}];
+const xv=x=>(x===null||x===undefined||Number.isNaN(x))?'':x;
+const x2=x=>{const k=n(x);return k===null?'':Math.round(k*100)/100};
+const byRank=(a,b)=>(a.finalRank??99999)-(b.finalRank??99999)||String(a.name).localeCompare(String(b.name));
+const exportRow=(r,label,showTheory)=>[xv(r.finalRank),label,r.name,r.participantId,r.company,r.category,showTheory?x2(r.theory):'',x2(r.grade),x2(r.support),x2(r.fuel),x2(r.fuelDelta),x2(r.brakeRate),x2(r.accelRate),x2(r.score),x2(r.tieBreakScore)];
+const safeFile=s=>String(s).replace(/[\\\/:*?"<>|]+/g,'').replace(/\s+/g,'_');
+function sheetFrom(aoa){const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=EXPORT_WIDTHS;return ws}
+// Sheet ranking satu perusahaan+kategori untuk periode p (ALL = akumulasi)
+function rankingAoa(ranked,co,c,p){
+ const all=ranked.filter(r=>r.company===co&&r.category===c);
+ const label=p==='ALL'?'Semua Periode':p;
+ const view=(p==='ALL'?aggregate(all):all.filter(r=>r.period===p)).sort(byRank);
+ return [['Scania Driver Competition 2026'],[co+' · '+c+' · '+label],[],EXPORT_HEAD,...view.map(r=>exportRow(r,label,p==='ALL'||r.theoryActive))];
+}
+function exportExcel(){
+ if(!window.XLSX){alert('Pembaca Excel gagal dimuat. Periksa koneksi internet lalu refresh halaman.');return}
+ const co=$('company').value,c=$('category').value,p=$('period').value;
+ const ranked=rankRows(allData.map(x=>({...x})));
+ const all=ranked.filter(r=>r.company===co&&r.category===c);
+ if(!all.length){alert('Tidak ada data untuk perusahaan/kategori ini.');return}
+ const s1=rankingAoa(ranked,co,c,p);
+ const periods=[...new Set(all.map(r=>r.period))].sort((a,b)=>monthIdx(a)-monthIdx(b));
+ const s2=[[co+' · '+c+' · Semua Periode'],[],EXPORT_HEAD];
+ periods.forEach(per=>all.filter(r=>r.period===per).sort(byRank).forEach(r=>s2.push(exportRow(r,per,r.theoryActive))));
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,sheetFrom(s1),'Ranking');
+ XLSX.utils.book_append_sheet(wb,sheetFrom(s2),'Per Periode');
+ XLSX.writeFile(wb,`SDC2026_${safeFile(co)}_${safeFile(c)}_${safeFile(p==='ALL'?'Semua Periode':p)}.xlsx`);
+}
+function exportAllExcel(){
+ if(!window.XLSX){alert('Pembaca Excel gagal dimuat. Periksa koneksi internet lalu refresh halaman.');return}
+ const p=$('period').value;
+ const ranked=rankRows(allData.map(x=>({...x})));
+ const pairs=[...new Set(allData.map(r=>r.company+'\u0001'+r.category))].map(s=>s.split('\u0001')).sort((a,b)=>a[0].localeCompare(b[0],'id')||a[1].localeCompare(b[1],'id'));
+ if(!pairs.length){alert('Tidak ada data.');return}
+ const multiCat=new Set(pairs.map(x=>x[0])).size<pairs.length;
+ const wb=XLSX.utils.book_new(),used=new Set();
+ pairs.forEach(([co,c])=>{
+  let base=(multiCat?co+' '+c:co).replace(/[\\\/?*\[\]:]/g,'').trim().slice(0,31)||'Sheet',name=base,i=2;
+  while(used.has(name.toLowerCase())){const suf=' ('+i++ +')';name=base.slice(0,31-suf.length)+suf}
+  used.add(name.toLowerCase());
+  XLSX.utils.book_append_sheet(wb,sheetFrom(rankingAoa(ranked,co,c,p)),name);
+ });
+ XLSX.writeFile(wb,`SDC2026_Semua_Customer_${safeFile(p==='ALL'?'Semua Periode':p)}.xlsx`);
+}
+$('exportBtn').addEventListener('click',exportExcel);
+$('exportAllBtn').addEventListener('click',exportAllExcel);
+
 $('refreshBtn').addEventListener('click',loadFromSheet);
 $('file').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
