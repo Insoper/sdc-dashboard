@@ -25,16 +25,32 @@ h1{font-size:clamp(16px,1.8vw,21px);margin:0;letter-spacing:.5px;font-weight:800
 .banner.single{grid-template-columns:1fr}
 main{max-width:1440px;margin:auto;padding:22px clamp(12px,3vw,36px) 40px}
 .toolbar,.panel,.kpi{background:#fff;border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 12px #172b4608}
-.toolbar{padding:15px;display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
 .field{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1}label,.lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
-select,input[type=file]{width:100%;border:1px solid #d5dce6;border-radius:8px;padding:10px;background:#fff;color:var(--ink);min-height:40px}
+select{width:100%;border:1px solid #d5dce6;border-radius:8px;padding:10px;background:#fff;color:var(--ink);min-height:40px}
 /* Kategori: teks statis (tidak bisa dipilih) */
 .static{width:100%;border:1px solid #e2e7ee;border-radius:8px;padding:10px;background:#f2f5f9;color:var(--navy);min-height:40px;font-weight:700}
-.upload{max-width:280px}#refreshBtn{padding:9px 14px;border:1px solid var(--line,#ccc);border-radius:8px;background:#fff;cursor:pointer;font-weight:600}#refreshBtn:hover{background:#f2f4f7}.hint{font-size:11px;color:var(--muted);max-width:260px}
-.btnrow{display:flex;gap:8px;flex-wrap:wrap}
-#exportBtn,#exportAllBtn{padding:9px 14px;border:1px solid var(--navy);border-radius:8px;cursor:pointer;font-weight:600;min-height:40px}
-#exportBtn{background:var(--navy);color:#fff}#exportBtn:hover{background:var(--navy2)}
-#exportAllBtn{background:#fff;color:var(--navy)}#exportAllBtn:hover{background:#f2f4f7}
+
+/* === Toolbar: baris filter di atas, baris aksi di bawah === */
+.toolbar{display:flex;flex-direction:column;align-items:stretch;gap:14px;padding:16px;margin-bottom:16px}
+.tb-filters{display:grid;grid-template-columns:minmax(130px,1fr) minmax(220px,2fr) minmax(110px,1fr);gap:12px 14px;align-items:start}
+.tb-filters .field{min-width:0}
+.toolbar select,.static{height:42px;min-height:42px;font-size:14px;font-weight:600;color:var(--navy);display:flex;align-items:center}
+.toolbar select{display:block;text-overflow:ellipsis}
+.tb-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.btn,label.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 14px;border:1px solid #cfd8e3;border-radius:8px;background:#fff;color:var(--navy);font:600 13px/1 "Segoe UI",Arial,sans-serif;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{background:#f2f5f9;border-color:var(--navy2)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.primary:hover{background:var(--navy2)}
+.btn:focus-visible,.toolbar select:focus-visible,#file:focus-visible+*{outline:2px solid var(--yellow);outline-offset:2px}
+.sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.sync{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.tbinfo{font-size:11px;color:var(--muted);margin:-4px 0 0}
+.tbinfo summary{cursor:pointer;width:max-content}
+.tbinfo p{margin:6px 0 0;max-width:640px}
+
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:16px}
 .kpi{padding:16px}.kpi .label{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase}.kpi .value{font-size:27px;font-weight:750;margin-top:4px;color:var(--navy)}.kpi .sub{font-size:11px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:1.35fr 1fr;gap:15px;margin-bottom:15px}
@@ -47,6 +63,10 @@ table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;back
 .bars{display:grid;gap:12px}.barrow{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr 48px;gap:10px;align-items:center;font-size:12px}.track{height:9px;background:#edf1f5;border-radius:10px;overflow:hidden}.fill{height:100%;background:linear-gradient(90deg,var(--navy2),#4b75a5);border-radius:10px}
 .empty{padding:25px;text-align:center;color:var(--muted)}.status{font-size:11px;color:var(--green);font-weight:700}.error{color:#b42332}
 footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
+@media(max-width:900px){
+ .tb-filters{grid-template-columns:1fr 1fr}
+ .tb-filters .field:nth-child(2){grid-column:1/-1;order:3}
+}
 @media(max-width:850px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
 /* === Tampilan HP: header rata tengah + garis putih di bawah header === */
 @media(max-width:640px){
@@ -59,6 +79,12 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
  h1{font-size:16px}header p{font-size:12px}
  .banner{height:96px;width:100%;max-width:none;margin:0;border-radius:0}
  main{padding-top:14px}
+ .toolbar{padding:12px;gap:12px;border-radius:10px}
+ .toolbar select{font-size:16px} /* cegah auto-zoom di iPhone */
+ .tb-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .btn,label.btn{height:44px;padding:0 8px;font-size:13px}
+ .sep{display:none}
+ .sync{grid-column:1/-1;margin-left:0;justify-content:center;order:-1;font-size:11px}
 }
 @media(max-width:480px){.kpis{grid-template-columns:repeat(3,1fr);gap:8px}.kpi{padding:10px}.kpi .value{font-size:20px}.kpi .sub{display:none}.barrow{grid-template-columns:110px 1fr 38px}}
 </style></head>
@@ -79,17 +105,28 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
 </div>
 <main>
 <section class="toolbar">
- <div class="field"><label for="period">Periode</label><select id="period"></select></div>
- <div class="field"><label for="company">Perusahaan</label><select id="company"></select></div>
- <div class="field"><span class="lbl" id="categoryLabel">Kategori</span>
-  <div class="static" id="categoryText">—</div>
-  <select id="category" hidden aria-labelledby="categoryLabel"></select>
+ <div class="tb-filters">
+  <div class="field"><label for="period">Periode</label><select id="period"></select></div>
+  <div class="field"><label for="company">Perusahaan</label><select id="company"></select></div>
+  <div class="field"><span class="lbl" id="categoryLabel">Kategori</span>
+   <div class="static" id="categoryText">—</div>
+   <select id="category" hidden aria-labelledby="categoryLabel"></select>
+  </div>
  </div>
- <div class="field"><label>Data Google Sheets</label><button id="refreshBtn" type="button">↻ Refresh sekarang</button></div>
- <div class="field"><label>Unduh Excel</label><div class="btnrow"><button id="exportBtn" type="button" title="Unduh data perusahaan yang sedang dipilih">⬇ Customer ini</button><button id="exportAllBtn" type="button" title="Unduh semua perusahaan dalam satu file (satu sheet per perusahaan)">⬇ Semua customer</button></div></div>
- <div class="field upload"><label for="file">Cadangan: Upload Excel</label><input id="file" type="file" accept=".xlsx,.xls"></div>
- <div class="hint" id="syncStatus">—</div>
- <div class="hint">Dashboard menghitung ulang ranking dari data input. Untuk upload/download Excel, browser memerlukan koneksi internet untuk memuat pembaca file Excel.</div>
+
+ <div class="tb-actions">
+  <button id="exportBtn" class="btn primary" type="button" title="Unduh data perusahaan yang sedang dipilih">⬇ Excel · Customer ini</button>
+  <button id="exportAllBtn" class="btn" type="button" title="Unduh semua perusahaan dalam satu file (satu sheet per perusahaan)">⬇ Excel · Semua customer</button>
+  <span class="sep"></span>
+  <button id="refreshBtn" class="btn" type="button" title="Ambil data terbaru dari Google Sheets">↻ Refresh</button>
+  <label class="btn" for="file" title="Cadangan jika Google Sheets tidak bisa diakses">⬆ Upload Excel</label>
+  <input id="file" class="sr" type="file" accept=".xlsx,.xls">
+  <span class="sync" id="syncStatus">—</span>
+ </div>
+
+ <details class="tbinfo"><summary>Info</summary>
+  <p>Dashboard menghitung ulang ranking dari data input. Upload/unduh Excel memerlukan koneksi internet untuk memuat pembaca file Excel. Upload Excel hanya cadangan bila Google Sheets tidak bisa diakses.</p>
+ </details>
 </section>
 <section class="kpis">
  <div class="kpi"><div class="label">Peserta</div><div class="value" id="kParticipants">—</div><div class="sub">Dalam filter aktif</div></div>
@@ -404,6 +441,7 @@ $('file').addEventListener('change',async e=>{
   const arr=XLSX.utils.sheet_to_json(sheet,{header:1,defval:null,raw:true});
   const parsed=parseRows(arr);applyData(parsed);alert(`Berhasil memuat ${parsed.length} baris data peserta.`);
  }catch(err){alert('Gagal membaca Excel: '+err.message)}
+ e.target.value=''; // izinkan pilih file yang sama lagi
 });
 $('company').addEventListener('change',()=>{fillCategories();render()});
 ['period','category'].forEach(id=>$(id).addEventListener('change',render));
