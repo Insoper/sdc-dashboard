@@ -6,7 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--brand:#0b2242;--navy:#142744;--navy2:#203b61;--red:#c92535;--yellow:#f6c900;--bg:#f3f5f8;--ink:#18263b;--muted:#6b7789;--line:#e2e7ee;--green:#21865a}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);font:14px/1.45 "Segoe UI",Arial,sans-serif;color:var(--ink)}
+*{box-sizing:border-box}[hidden]{display:none!important}html{-webkit-text-size-adjust:100%}body{margin:0;background:var(--bg);font:14px/1.45 "Segoe UI",Arial,sans-serif;color:var(--ink)}
 /* === Header (mengikuti dashboard peserta) === */
 header{background:var(--brand);color:#fff;padding:10px clamp(16px,3vw,36px);border-bottom:3px solid var(--yellow)}
 header .top{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:nowrap}
@@ -110,7 +110,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
   <div class="field"><label for="company">Perusahaan</label><select id="company"></select></div>
   <div class="field"><span class="lbl" id="categoryLabel">Kategori</span>
    <div class="static" id="categoryText">—</div>
-   <select id="category" hidden aria-labelledby="categoryLabel"></select>
+   <select id="category" hidden aria-hidden="true" tabindex="-1"></select>
   </div>
  </div>
 
@@ -172,15 +172,12 @@ function unique(key){return [...new Set(allData.map(x=>x[key]).filter(Boolean))]
 function fillSelect(id,values,label,withAll=true){let el=$(id),old=el.value;el.innerHTML=(withAll?`<option value="ALL">Semua ${label}</option>`:'')+values.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');if(values.includes(old))el.value=old;else if(!withAll&&values.length)el.value=values[0];}
 const MONTHS=['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI','JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
 function monthIdx(p){const i=MONTHS.indexOf(String(p).trim().toUpperCase());return i<0?99:i}
-// Kategori mengikuti perusahaan. Satu kategori -> tampil sebagai teks statis (tanpa dropdown).
-// Jika suatu perusahaan ternyata punya >1 kategori, dropdown muncul otomatis supaya datanya tetap bisa dilihat.
+// Kategori mengikuti perusahaan dan hanya tampil sebagai teks statis (tanpa dropdown).
+// <select id="category"> tetap ada tersembunyi sebagai penyimpan nilai untuk render & export.
 function fillCategories(){
  const co=$('company').value;
  const cats=[...new Set(allData.filter(x=>x.company===co).map(x=>x.category).filter(Boolean))].sort();
  fillSelect('category',cats,'Kategori',false);
- const multi=cats.length>1;
- $('category').hidden=!multi;
- $('categoryText').hidden=multi;
  $('categoryText').textContent=cats.length?cats[0]:'—';
 }
 function initFilters(){
