@@ -93,11 +93,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
 </section>
 <section class="grid">
  <div class="panel"><div class="panelhead"><h2>Leaderboard — Top <span id="topN">5</span></h2><span class="small" id="groupLabel"></span></div>
- <div class="scroll"><table><thead><tr><th>Rank</th><th>Nama Peserta</th><th>Final Score</th></tr></thead><tbody id="leaderboard"></tbody></table></div></div>
- <div class="panel"><h2>Ringkasan Parameter</h2><div class="small" style="margin:-7px 0 15px">Rata-rata nilai pada kelompok terpilih</div><div class="bars" id="parameterBars"></div></div>
+ <div class="scroll"><table><thead><tr><th>Rank</th><th>Nama Peserta</th><th>Final Score</th><th>Overall Grade</th><th>SDS</th><th>Fuel Ratio</th><th>Δ Fuel</th><th>Harsh Brake</th><th>Harsh Accel.</th></tr></thead><tbody id="leaderboard"></tbody></table></div></div>
+ <div class="panel"><h2>Ringkasan 6 Parameter</h2><div class="small" style="margin:-7px 0 15px">Rata-rata nilai pada kelompok terpilih</div><div class="bars" id="parameterBars"></div></div>
 </section>
 <section class="panel"><div class="panelhead"><h2>Detail Ranking Peserta</h2><span class="small" id="countLabel"></span></div>
-<div class="scroll"><table><thead><tr><th>Rank</th><th>Peserta</th><th>Perusahaan</th><th>Kategori</th><th>Overall Grade</th><th>SDS</th><th>Fuel</th><th>Δ Fuel</th><th>Brake/100 km</th><th>Accel/100 km</th><th id="thScore">Weighted Score</th><th>Tie-break Score</th></tr></thead><tbody id="detail"></tbody></table></div></section>
+<div class="scroll"><table><thead><tr><th>Rank</th><th>Peserta</th><th>Perusahaan</th><th>Kategori</th><th>Theory</th><th>Overall Grade</th><th>SDS</th><th>Fuel</th><th>Δ Fuel</th><th>Brake/100 km</th><th>Accel/100 km</th><th id="thScore">Weighted Score</th><th>Tie-break Score</th></tr></thead><tbody id="detail"></tbody></table></div></section>
 <footer id="footerWeights"></footer>
 </main>
 <script>
@@ -266,9 +266,9 @@ function render(){
  $('thScore').textContent=p==='ALL'?'Total Weighted Score':'Weighted Score';
  $('groupLabel').textContent=[p==='ALL'?'Semua periode (rata-rata parameter)':p,c==='ALL'?'Semua kategori':c,co==='ALL'?'Semua perusahaan':co].join(' · ');
  $('countLabel').textContent=`${rows.length} peserta`;
- $('leaderboard').innerHTML=rows.slice(0,LEADERBOARD_LIMIT).map(r=>`<tr><td>${medal(r.finalRank)}</td><td><b>${esc(r.name)}</b><div class="small">${esc(r.company)} · ${esc(r.category)}</div></td><td class="score">${fmt(r.score,2)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Tidak ada data untuk filter ini.</td></tr>';
- $('detail').innerHTML=rows.map(r=>`<tr><td class="rank">${r.finalRank??'—'}</td><td><b>${esc(r.name)}</b><div class="small">ID ${esc(r.participantId)}${r.months?' · '+r.months+' bulan':''}</div></td><td>${esc(r.company)}</td><td>${esc(r.category)}</td><td>${fmt(n(r.grade))}</td><td>${fmt(n(r.support))}</td><td>${fmt(n(r.fuel))}</td><td>${r.fuelDelta==null?'—':(r.fuelDelta>0?'+':'')+fmt(r.fuelDelta)}</td><td>${fmt(n(r.brakeRate))}</td><td>${fmt(n(r.accelRate))}</td><td class="score">${fmt(r.score)}</td><td>${r.tieBreakScore===null?'—':fmt(r.tieBreakScore)}</td></tr>`).join('')||'<tr><td colspan="12" class="empty">Tidak ada data.</td></tr>';
- $('parameterBars').innerHTML=metrics.filter(m=>m.key!=='theory').map((m,i)=>{
+ $('leaderboard').innerHTML=rows.slice(0,LEADERBOARD_LIMIT).map(r=>`<tr><td>${medal(r.finalRank)}</td><td><b>${esc(r.name)}</b><div class="small">${esc(r.company)} · ${esc(r.category)}</div></td><td class="score">${fmt(r.score,2)}</td><td>${fmt(n(r.grade))}</td><td>${fmt(n(r.support))}</td><td>${fmt(n(r.fuel))}</td><td>${r.fuelDelta==null?'—':(r.fuelDelta>0?'+':'')+fmt(r.fuelDelta)}</td><td>${fmt(n(r.brakeRate))}</td><td>${fmt(n(r.accelRate))}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Tidak ada data untuk filter ini.</td></tr>';
+ $('detail').innerHTML=rows.map(r=>`<tr><td class="rank">${r.finalRank??'—'}</td><td><b>${esc(r.name)}</b><div class="small">ID ${esc(r.participantId)}${r.months?' · '+r.months+' bulan':''}</div></td><td>${esc(r.company)}</td><td>${esc(r.category)}</td><td>${(p==='ALL'||r.theoryActive)?fmt(n(r.theory)):'—'}</td><td>${fmt(n(r.grade))}</td><td>${fmt(n(r.support))}</td><td>${fmt(n(r.fuel))}</td><td>${r.fuelDelta==null?'—':(r.fuelDelta>0?'+':'')+fmt(r.fuelDelta)}</td><td>${fmt(n(r.brakeRate))}</td><td>${fmt(n(r.accelRate))}</td><td class="score">${fmt(r.score)}</td><td>${r.tieBreakScore===null?'—':fmt(r.tieBreakScore)}</td></tr>`).join('')||'<tr><td colspan="13" class="empty">Tidak ada data.</td></tr>';
+ $('parameterBars').innerHTML=metrics.map((m,i)=>{
   let vals=rows.filter(r=>m.key!=='theory'||p==='ALL'||r.theoryActive).map(r=>n(r[m.key])).filter(v=>v!==null);
   let avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
   let max=m.key==='grade'?5:m.key==='fuel'?Math.max(1,...vals):m.key==='theory'||m.key==='support'?100:Math.max(1,...vals);
